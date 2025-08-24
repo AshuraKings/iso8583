@@ -1,0 +1,15 @@
+{
+  "sqltools.connections": [
+    {
+      "previewLimit": 50,
+      "server": "localhost",
+      "port": 5432,
+      "driver": "PostgreSQL",
+      "name": "local",
+      "group": "iso8683",
+      "database": "iso8583_db",
+      "username": "iso8583",
+      "password": "iso8583pass"
+    }
+  ]
+}
