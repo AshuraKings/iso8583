@@ -1,16 +1,21 @@
-use iso8583::{configs::AppConfig, load_dotenv};
-use redis::Commands;
+use iso8583::{
+    configs::{app_config_instance, db_pool_instance},
+    gracefull_shutdown, load_dotenv, log_on,
+};
 
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
     load_dotenv()?;
+    log_on();
     log::info!("Starting ISO8583 Service...");
-    let config = AppConfig::new();
-    let redis = config.get_redis_connection().await?;
-    let mut conn = redis.get_connection()?;
-    match conn.ping::<String>() {
-        Ok(s) => log::info!("Redis is reachable! {}", s),
-        Err(e) => log::error!("Redis ping failed: {:?}", e),
-    }
+    migrate().await?;
+    let config = app_config_instance();
+    config.consuming_iso8583().await?;
+    gracefull_shutdown().await
+}
+
+async fn migrate() -> anyhow::Result<()> {
+    let pool = db_pool_instance().await;
+    sqlx::migrate!("./migrations").run(&pool).await?;
     Ok(())
 }

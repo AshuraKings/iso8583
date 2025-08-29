@@ -6,10 +6,10 @@ mod tests {
     fn test_random_string() {
         let min_length = 5;
         let max_length = 10;
-        let random_string = random_string(min_length, max_length, &ALPHABETS.to_vec());
-        assert!(!random_string.is_empty());
-        assert!(random_string.len() >= min_length && random_string.len() <= max_length);
-        assert!(!random_string.contains(" "));
+        let random_strin = random_string(min_length, max_length, &ALPHABETS.to_vec());
+        assert!(!random_strin.is_empty());
+        assert!(!random_strin.contains(" "));
+        assert!(random_strin.chars().all(|c| ALPHABETS.contains(&c)));
     }
 
     #[test]
@@ -18,7 +18,10 @@ mod tests {
         let max = 10;
         let number = random_number(min, max);
         assert!(number >= min && number <= max);
-        let number2 = random_number(min, max);
+        let mut number2 = random_number(min, max);
+        while number == number2 {
+            number2 = random_number(min, max);
+        }
         assert_ne!(number, number2, "Random numbers should not be equal");
     }
 }

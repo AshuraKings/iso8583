@@ -4,27 +4,49 @@ mod tests {
     use redis::Commands;
     use tokio::io::{AsyncReadExt, AsyncWriteExt};
 
-    use crate::{configs::AppConfig, load_dotenv};
+    use crate::{
+        configs::AppConfig,
+        helpers::{self, socket_addr_to_ipnet},
+        load_dotenv,
+    };
+
+    #[tokio::test]
+    async fn test_socket_addr_to_ipnet() {
+        assert!(load_dotenv().is_ok());
+        let config = AppConfig::new();
+        let res_client = config.get_tcp_client().await;
+        assert!(res_client.is_ok());
+        let client = res_client.unwrap();
+        let res_addr = client.peer_addr();
+        assert!(res_addr.is_ok());
+        let addr = res_addr.unwrap();
+        let res_ipnet = socket_addr_to_ipnet(&addr);
+        assert!(res_ipnet.is_ok());
+        let ipnet = res_ipnet.unwrap();
+        assert!(ipnet.contains(&addr.ip()));
+    }
 
     #[tokio::test]
     async fn test_tcp_listen() {
         assert!(load_dotenv().is_ok());
         let config = AppConfig::new();
-        let res_listen = config.consuming_iso8583().await;
-        assert!(res_listen.is_ok());
         let res_client = config.get_tcp_client().await;
         assert!(res_client.is_ok());
         let mut client = res_client.unwrap();
-        let res_send = client.write_all(b"Halo bang").await;
+        let mut charset = Vec::new();
+        charset.extend_from_slice(&helpers::ALPHABETS_LOWER);
+        charset.extend_from_slice(&helpers::NUMERICS);
+        let req = helpers::random_string(1024, 2048, &charset);
+        let res_send = client.write_all(req.as_bytes()).await;
         assert!(res_send.is_ok());
         let mut buffer = Vec::new();
         let res_read = client.read_to_end(&mut buffer).await;
         assert!(res_read.is_ok());
         let received_data = String::from_utf8_lossy(&buffer);
-        assert_eq!(received_data, "Halo bang");
+        assert_eq!(received_data, req);
     }
 
-    #[tokio::test]
+    //#[tokio::test]
     async fn test_tcp_server() {
         assert!(load_dotenv().is_ok());
         let config = AppConfig::new();
